@@ -320,9 +320,10 @@ const O=[-2.37,-10.87],d=[-.1913,.9815],m=[.9815,.1913],W=(t,s)=>[O[0]+m[0]*t+d[
 const M2=c=>new THREE.MeshLambertMaterial({color:mono(new THREE.Color(c)).convertSRGBToLinear()}),top=M2('#c9a36a'),dk=M2('#232326'),scr=M2('#2b4a66'),mt=M2('#8f969b');
 const bx=(g,w,h,dp,mat,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,dp),mat);o.position.set(x,y,z);g.add(o);return o};
 // desk: local x along the wall, local +z toward the sitter
+const pic=window.__tvArt('ASPL STUDIOS',['#14245c','#4a6fd0','#ffc59a'],['#3b4f8f','#232f5e','#10162f']);
 const desk=(name,p,face,len,off=[0],mat=top,dp=.55)=>{const g=new THREE.Group();g.name=name;g.position.set(p[0],1.35,p[1]);g.rotation.y=Math.atan2(face[0],face[1]);
 bx(g,len-.02,.04,dp,mat,0,.74,0);for(const x of[-len/2+.04,len/2-.04])bx(g,.04,.72,dp-.05,mt,x,.36,0);
-for(const k of off){bx(g,.56,.33,.03,dk,k,1.08,-.14);bx(g,.52,.29,.005,scr,k,1.08,-.122);bx(g,.05,.17,.04,dk,k,.85,-.16);bx(g,.2,.015,.14,dk,k,.767,-.14);
+for(const k of off){bx(g,.56,.33,.03,dk,k,1.08,-.14);bx(g,.52,.29,.005,pic,k,1.08,-.122);bx(g,.05,.17,.04,dk,k,.85,-.16);bx(g,.2,.015,.14,dk,k,.767,-.14);
 bx(g,.4,.02,.14,dk,k-.04,.77,.12);bx(g,.06,.025,.1,dk,k+.24,.772,.12);bx(g,.16,.42,.4,dk,k+.24,.21,-.02)}model.add(g)};
 [['WS1',3.995,3.995],['WS2',2.855,2.855],['WS3',1.715,1.715],['WS4',.575,.575]].forEach(([id,s,cs])=>{desk('Desk_'+id,W(.28,s),m,1.14);chair('Chair_'+id,...W(.8,cs),-m[0],-m[1])});
 // wooden counter removed; CTO desk and chairs turned a quarter turn
@@ -798,9 +799,10 @@ nw=instanceMatrix*nw;nn=mat3(instanceMatrix)*nn;
 vNW=(modelMatrix*nw).xyz;vNN=mat3(modelMatrix)*nn;`);
 sh.fragmentShader=`varying vec3 vNW,vNN;uniform float uNight;uniform sampler2D uMap;uniform vec4 uL[62];
 float lamp(vec3 N,vec2 p){vec3 d=vec3(p.x,3.92,p.y)-vNW;vec3 L=normalize(d);return max(dot(N,L),0.0)*max(L.y,0.0)/(dot(d,d)+0.36);}
+float mask(vec2 p){vec3 t=floor(texture2D(uMap,(p-vec2(-10.0,-16.0))/vec2(18.0,40.0)).rgb*255.0+0.5);return t.r+t.g*256.0+t.b*65536.0;}
 vec3 nightLamps(){vec3 N=normalize(vNN)*(gl_FrontFacing?1.0:-1.0);vec2 q=vNW.xz+N.xz*0.15;float sum=0.0;
-vec3 t=floor(texture2D(uMap,(q-vec2(-10.0,-16.0))/vec2(18.0,40.0)).rgb*255.0+0.5);float m=t.r+t.g*256.0+t.b*65536.0;
-for(int i=0;i<62;i++){vec4 l=uL[i];if(mod(floor(m/l.w),2.0)>0.5)sum+=lamp(N,l.xy)*l.z;}
+vec4 ms=vec4(mask(q+vec2(0.115,0.035)),mask(q+vec2(-0.035,0.115)),mask(q+vec2(-0.115,-0.035)),mask(q+vec2(0.035,-0.115))),mt=vec4(mask(q+vec2(0.122,0.241)),mask(q+vec2(-0.241,0.122)),mask(q+vec2(-0.122,-0.241)),mask(q+vec2(0.241,-0.122))),mu=vec4(mask(q+vec2(0.329,0.277)),mask(q+vec2(-0.277,0.329)),mask(q+vec2(-0.329,-0.277)),mask(q+vec2(0.277,-0.329)));
+for(int i=0;i<62;i++){vec4 l=uL[i];float v=dot(step(vec4(.5),mod(floor(ms/l.w),2.0))+step(vec4(.5),mod(floor(mt/l.w),2.0))+step(vec4(.5),mod(floor(mu/l.w),2.0)),vec4(1.0/12.0));if(v>0.0)sum+=v*lamp(N,l.xy)*l.z;}
 float bounce=N.y<-0.5?0.28:0.16;return vec3(1.0,0.99,0.975)*(sum+bounce);}
 `+sh.fragmentShader.replace('#include <tonemapping_fragment>',(basic?'gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*(nightLamps()+0.08),uNight);':'gl_FragColor.rgb+=uNight*diffuseColor.rgb*nightLamps();')+'\n#include <tonemapping_fragment>')};
 {const done=new Set();sc.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){const basic=m.isMeshBasicMaterial&&/^(Level_floor|Floor_)/.test(o.name),lit=m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial;
