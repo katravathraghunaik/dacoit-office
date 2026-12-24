@@ -402,7 +402,7 @@ const pos=[],uvs=[];for(const t of THREE.ShapeUtils.triangulateShape(P.map(p=>ne
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.computeVertexNormals();
 const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map,side:2,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));m.name='Level_floor_wood';model.add(m)}
 // polished floors: a soft planar reflection on the tiles and the wood
-{const h=1.357,rt=new THREE.WebGLRenderTarget(4,4),vc=new THREE.PerspectiveCamera(),tm=new THREE.Matrix4(),size=new THREE.Vector2(),clip=[new THREE.Plane(new THREE.Vector3(0,1,0),-h-.003)];
+if(!matchMedia('(pointer:coarse)').matches){const h=1.357,rt=new THREE.WebGLRenderTarget(4,4),vc=new THREE.PerspectiveCamera(),tm=new THREE.Matrix4(),size=new THREE.Vector2(),clip=[new THREE.Plane(new THREE.Vector3(0,1,0),-h-.003)];
 const floorsP=model.children.filter(o=>o.isMesh&&/^(Level_floor|Floor_)/.test(o.name)&&o.material!==model.getObjectByName('Level_floor_vfx').material&&o.material.map!==carpet);
 for(const m of new Set(floorsP.map(o=>o.material))){const k=m.type==='MeshBasicMaterial'?'0.07':'0.08';m.onBeforeCompile=sh=>{sh.uniforms.tRefl={value:rt.texture};sh.uniforms.tm={value:tm};
 sh.vertexShader='uniform mat4 tm;varying vec4 vRf;varying vec3 vW;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\nvec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vRf=tm*wp;');
@@ -800,7 +800,7 @@ vNW=(modelMatrix*nw).xyz;vNN=mat3(modelMatrix)*nn;`);
 sh.fragmentShader=`varying vec3 vNW,vNN;uniform float uNight;uniform sampler2D uMap;uniform vec4 uL[62];
 float lamp(vec3 N,vec2 p){vec3 d=vec3(p.x,3.92,p.y)-vNW;vec3 L=normalize(d);return max(dot(N,L),0.0)*max(L.y,0.0)/(dot(d,d)+0.36);}
 float mask(vec2 p){vec3 t=floor(texture2D(uMap,(p-vec2(-10.0,-16.0))/vec2(18.0,40.0)).rgb*255.0+0.5);return t.r+t.g*256.0+t.b*65536.0;}
-vec3 nightLamps(){vec3 N=normalize(vNN)*(gl_FrontFacing?1.0:-1.0);vec2 q=vNW.xz+N.xz*0.15;float sum=0.0;
+vec3 nightLamps(){${TOUCH?'return vec3(1.0,0.99,0.975)*(normalize(vNN).y>0.5?0.72:0.55);':''}vec3 N=normalize(vNN)*(gl_FrontFacing?1.0:-1.0);vec2 q=vNW.xz+N.xz*0.15;float sum=0.0;
 vec4 ms=vec4(mask(q+vec2(0.115,0.035)),mask(q+vec2(-0.035,0.115)),mask(q+vec2(-0.115,-0.035)),mask(q+vec2(0.035,-0.115))),mt=vec4(mask(q+vec2(0.122,0.241)),mask(q+vec2(-0.241,0.122)),mask(q+vec2(-0.122,-0.241)),mask(q+vec2(0.241,-0.122))),mu=vec4(mask(q+vec2(0.329,0.277)),mask(q+vec2(-0.277,0.329)),mask(q+vec2(-0.329,-0.277)),mask(q+vec2(0.277,-0.329)));
 for(int i=0;i<62;i++){vec4 l=uL[i];float v=dot(step(vec4(.5),mod(floor(ms/l.w),2.0))+step(vec4(.5),mod(floor(mt/l.w),2.0))+step(vec4(.5),mod(floor(mu/l.w),2.0)),vec4(1.0/12.0));if(v>0.0)sum+=v*lamp(N,l.xy)*l.z;}
 float bounce=N.y<-0.5?0.28:0.16;return vec3(1.0,0.99,0.975)*(sum+bounce);}
@@ -830,7 +830,7 @@ const slide=(x,y)=>{const k=dist*.0015;tgt.x+=-Math.cos(yaw)*x*k-Math.sin(yaw)*y
 c.oncontextmenu=e=>e.preventDefault();
 c.onwheel=e=>{e.preventDefault();if(mode==='walkB')move(-e.deltaY*.005,0);else dist=clampD(dist*(1+e.deltaY*.002))};
 const TOUCH=matchMedia('(pointer:coarse)').matches;var camKey='',movedAt=0;
-function size(){r.setPixelRatio(Math.min(3,devicePixelRatio));const d=document.documentElement,w=d.clientWidth,h=d.clientHeight;r.setSize(w,h,false);r.domElement.style.cssText+=';position:fixed;left:0;top:0;width:100%;height:100%';cam.aspect=w/h;cam.updateProjectionMatrix()}
+function size(){r.setPixelRatio(Math.min(TOUCH?2:3,devicePixelRatio));const d=document.documentElement,w=d.clientWidth,h=d.clientHeight;r.setSize(w,h,false);r.domElement.style.cssText+=';position:fixed;left:0;top:0;width:100%;height:100%';cam.aspect=w/h;cam.updateProjectionMatrix()}
 onresize=size;size();set('iso');
 let last=0;
 (function loop(t=0){const dt=Math.min(.05,(t-last)/1000);last=t;
@@ -840,7 +840,7 @@ else{const k=c=>K[c]?1:0;slide((k('KeyA')+k('ArrowLeft')-k('KeyD')-k('ArrowRight
 for(const d of doors){const dx=eye.x-d.cx,dz=eye.z-d.cz,near=mode==='walkB'&&Math.hypot(dx,dz)<1.4;if(near&&!d.a)d.side=dx*d.nx+dz*d.nz>0?1:-1;
 d.a=near?Math.min(1,d.a+dt*2):Math.max(0,d.a-dt*2);d.pivot.rotation.y=d.base+d.side*d.a*1.6}
 {const n=mode==='walkB'?.05:Math.max(.1,Math.min(1.5,dist*.08));if(Math.abs(cam.near-n)>.01){cam.near=n;cam.updateProjectionMatrix()}}r.shadowMap.needsUpdate=!night;fx.visible=mode==='walkB'&&night&&roofOn&&blow===0;{cam.updateMatrixWorld();const k=cam.matrixWorld.elements.map(v=>v.toFixed(3)).join(),now=performance.now();if(k!==camKey){camKey=k;movedAt=now}
-const moving=TOUCH&&now-movedAt<250,pr=Math.min(moving?1.5:3,devicePixelRatio);if(pr!==r.getPixelRatio())r.setPixelRatio(pr);
+const moving=TOUCH&&now-movedAt<250,pr=Math.min(moving?1.25:TOUCH?2:3,devicePixelRatio);if(pr!==r.getPixelRatio())r.setPixelRatio(pr);
 if(!moving&&window.__refl)window.__refl(cam)}r.render(sc,cam);requestAnimationFrame(loop)})();
 $('msg').remove();
 })().catch(fail);
